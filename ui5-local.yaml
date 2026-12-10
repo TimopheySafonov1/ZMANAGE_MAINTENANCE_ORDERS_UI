@@ -33,9 +33,8 @@ server:
         ignoreCertErrors: false # If set to true, certificate errors will be ignored. E.g. self-signed certificates will be accepted
         backend:
           - path: /sap
-            url: https://cb6549d4-2ebc-4106-94c5-35da55fca11f.abap.ap21.hana.ondemand.com
-            destination: abap-cloud-managemaintenanceorders-61c50dc1trial_mmo-fxhkbbfy-dev
-            authenticationType: reentranceTicket # SAML support for vscode
+            url: http://us4.leverx.local:8000 # private cloud system (needs VPN)
+            client: "100"
     - name: sap-fe-mockserver
       beforeMiddleware: csp
       configuration:

@@ -15,11 +15,11 @@ server:
             - /resources
             - /test-resources
           url: https://ui5.sap.com
+          version: "1.148.10" # pinned: without it the proxy takes minUI5Version (1.120.0) from manifest.json
         backend:
           - path: /sap
-            url: https://cb6549d4-2ebc-4106-94c5-35da55fca11f.abap.ap21.hana.ondemand.com
-            destination: abap-cloud-managemaintenanceorders-61c50dc1trial_mmo-fxhkbbfy-dev
-            authenticationType: reentranceTicket # SAML support for vscode
+            url: http://us4.leverx.local:8000 # private cloud system (needs VPN)
+            client: "100"
     - name: fiori-tools-appreload
       afterMiddleware: compression
       configuration:
