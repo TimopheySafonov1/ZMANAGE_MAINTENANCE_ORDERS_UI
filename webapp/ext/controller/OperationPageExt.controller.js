@@ -1,8 +1,9 @@
 sap.ui.define([
     "sap/ui/core/mvc/ControllerExtension",
     "mmo/ext/handler/ApplyValidation",
-    "mmo/ext/handler/StockValueHelp"
-], function (ControllerExtension, ApplyValidation, StockValueHelp) {
+    "mmo/ext/handler/StockValueHelp",
+    "mmo/ext/handler/TriggerActionFallback"
+], function (ControllerExtension, ApplyValidation, StockValueHelp, TriggerActionFallback) {
     "use strict";
 
     const READ_ONLY = 1;
@@ -79,6 +80,7 @@ sap.ui.define([
                 },
 
                 onAfterBinding: function () {
+                    TriggerActionFallback.install(this.base.getView().getModel());
                     prefillActuals(this.base.getView().getBindingContext());
 
                     if (this._subSectionsObserved) {

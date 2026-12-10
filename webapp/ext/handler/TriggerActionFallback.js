@@ -1,0 +1,180 @@
+sap.ui.define(
+    ["sap/base/Log", "sap/fe/core/controllerextensions/SideEffects"],
+    function (Log, SideEffects) {
+        "use strict";
+
+        // Workarounds for older Fiori elements releases (e.g. sap.fe.core 1.120.10 on US4):
+        //
+        // 1. RAP turns "determine action X executed on field F ... affects messages" into a Common.SideEffects
+        //    annotation with a TriggerAction. Old Fiori elements does not reliably send that action after a
+        //    field change, so validation messages never appear while editing.
+        // 2. Old Fiori elements does not select SAP__Messages on the object page, so requesting the side-effect
+        //    target "SAP__Messages" is silently ignored - also after a failed Save, which then only shows
+        //    RAP's generic "Resolve data inconsistencies to save changes." (RAP_DSP_REQUEST/023).
+        //
+        // SAP fixed this later (sap.fe.core 1.120.20+ / 1.135+) and added waitForSideEffectExecutions in the
+        // same change, which serves as the feature test: when it exists, Fiori elements does the job itself.
+        const NEEDED = typeof SideEffects?.prototype?.waitForSideEffectExecutions !== "function";
+
+        const SIDE_EFFECTS = "@com.sap.vocabularies.Common.v1.SideEffects";
+        const MESSAGES = "SAP__Messages";
+        const ERROR_SEVERITY = 4;
+        const installed = new WeakSet();
+        const messageBindings = new Map();
+
+        function pathOf(entry) {
+            return entry?.$PropertyPath ?? entry?.$NavigationPropertyPath ?? entry;
+        }
+
+        function rootPathOf(path) {
+            const end = path.indexOf("/", 1);
+            return end < 0 ? path : path.substring(0, end);
+        }
+
+        // Reads SAP__Messages of the draft root (RAP returns the messages of the whole draft tree there) with
+        // its own request. The OData model hands state messages of every response over to the fields.
+        async function loadMessages(context) {
+            const path = rootPathOf(context.getPath());
+            let binding = messageBindings.get(path);
+            if (binding) {
+                await binding.requestRefresh("$auto");
+            } else {
+                binding = context.getModel().bindContext(path, undefined, { $select: MESSAGES });
+                messageBindings.set(path, binding);
+            }
+            const data = await binding.getBoundContext().requestObject();
+            return data?.[MESSAGES] || [];
+        }
+
+        function triggerSideEffects(metaModel, metaPath) {
+            const annotations = metaModel.getObject(`${metaPath}/@`) || {};
+            return Object.keys(annotations)
+                .filter((term) => term === SIDE_EFFECTS || term.startsWith(`${SIDE_EFFECTS}#`))
+                .map((term) => annotations[term])
+                .filter((sideEffects) => sideEffects?.TriggerAction);
+        }
+
+        function isSource(sideEffects, property, navigation) {
+            const sourceProperties = (sideEffects.SourceProperties || []).map(pathOf);
+            if (!navigation) {
+                return sourceProperties.includes(property);
+            }
+            return (
+                sourceProperties.includes(`${navigation}/${property}`) ||
+                (sideEffects.SourceEntities || []).map(pathOf).includes(navigation)
+            );
+        }
+
+        function targetsOf(sideEffects) {
+            const targets = [
+                ...(sideEffects.TargetProperties || []).map((target) => ({ $PropertyPath: pathOf(target) })),
+                ...(sideEffects.TargetEntities || []).map((target) => ({ $NavigationPropertyPath: pathOf(target) }))
+            ];
+            return targets.length ? targets : [{ $PropertyPath: MESSAGES }];
+        }
+
+        async function run(context, sideEffects) {
+            const action = context.getModel().bindContext(`${sideEffects.TriggerAction}(...)`, context);
+            try {
+                // Like newer Fiori elements: ignore the ETag, the PATCH that triggered us has just changed it.
+                await (action.invoke || action.execute).call(action, "$auto", true);
+            } catch (error) {
+                Log.error(`Side-effect action ${sideEffects.TriggerAction} failed`, error);
+            } finally {
+                action.destroy();
+            }
+            try {
+                const targets = targetsOf(sideEffects);
+                const others = targets.filter((target) => target.$PropertyPath !== MESSAGES);
+                if (others.length) {
+                    await context.requestSideEffects(others, "$auto");
+                }
+                if (others.length !== targets.length) {
+                    await loadMessages(context);
+                }
+            } catch (error) {
+                Log.error("Requesting side-effect targets failed", error);
+            }
+        }
+
+        function jobsFor(context, property) {
+            const metaModel = context.getModel().getMetaModel();
+            const jobs = triggerSideEffects(metaModel, metaModel.getMetaPath(context.getPath()))
+                .filter((sideEffects) => isSource(sideEffects, property))
+                .map((sideEffects) => [context, sideEffects]);
+
+            // A row of a child table, e.g. an operation in the order's operation table:
+            // also the parent's side effects with SourceEntities "_Operations" apply.
+            const parent = context.getBinding?.()?.getContext?.();
+            if (parent?.getPath && context.getPath().startsWith(`${parent.getPath()}/`)) {
+                const navigation = context
+                    .getPath()
+                    .substring(parent.getPath().length + 1)
+                    .replace(/\(.*$/, "");
+                triggerSideEffects(metaModel, metaModel.getMetaPath(parent.getPath()))
+                    .filter((sideEffects) => isSource(sideEffects, property, navigation))
+                    .forEach((sideEffects) => jobs.push([parent, sideEffects]));
+            }
+            return jobs;
+        }
+
+        function onPropertyChange(event) {
+            const { context, path, promise } = event.getParameters();
+            if (!context || !path || path.includes("/") || context.getProperty("IsActiveEntity") !== false) {
+                return;
+            }
+            const jobs = jobsFor(context, path);
+            if (!jobs.length) {
+                return;
+            }
+            Promise.resolve(promise)
+                .catch(() => undefined)
+                .then(() => Promise.all(jobs.map(([target, sideEffects]) => run(target, sideEffects))));
+        }
+
+        return {
+            isNeeded: NEEDED,
+
+            install: function (model) {
+                if (!NEEDED || !model || installed.has(model)) {
+                    return;
+                }
+                installed.add(model);
+                model.attachPropertyChange(onPropertyChange);
+                Log.info("Side-effect TriggerAction fallback active (Fiori elements without the 1.120.20 fix)");
+            },
+
+            // Called from onBeforeSave: runs the draft validations (Prepare) and loads their messages.
+            // If there are errors, the save is cancelled, so Fiori elements shows the real messages instead of
+            // RAP's generic "Resolve data inconsistencies to save changes."
+            checkBeforeSave: async function (context) {
+                if (!NEEDED || !context || context.getProperty("IsActiveEntity") !== false) {
+                    return;
+                }
+                const model = context.getModel();
+                const metaModel = model.getMetaModel();
+                const type = metaModel.getObject(`${metaModel.getMetaPath(context.getPath())}/$Type`) || "";
+                const prepare = model.bindContext(`${type.substring(0, type.lastIndexOf("."))}.Prepare(...)`, context);
+                try {
+                    await (prepare.invoke || prepare.execute).call(prepare, "$auto", true);
+                } catch (error) {
+                    Log.error("Draft validation (Prepare) before save failed", error);
+                    return; // let the regular save run and report
+                } finally {
+                    prepare.destroy();
+                }
+
+                const errors = (await loadMessages(context)).filter(
+                    (message) => message.numericSeverity >= ERROR_SEVERITY
+                );
+                if (errors.length) {
+                    // No own dialog: the messages are now in the message model, and Fiori elements opens its
+                    // message popover (with links to the fields) when the save is cancelled.
+                    const cancel = new Error("Save cancelled: draft has validation errors");
+                    cancel.canceled = true;
+                    throw cancel;
+                }
+            }
+        };
+    }
+);

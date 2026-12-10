@@ -1,6 +1,10 @@
 sap.ui.define(
-    ["sap/ui/core/mvc/ControllerExtension", "mmo/ext/handler/RevisionDatesHandler"],
-    function (ControllerExtension, RevisionDatesHandler) {
+    [
+        "sap/ui/core/mvc/ControllerExtension",
+        "mmo/ext/handler/RevisionDatesHandler",
+        "mmo/ext/handler/TriggerActionFallback"
+    ],
+    function (ControllerExtension, RevisionDatesHandler, TriggerActionFallback) {
         "use strict";
 
         return ControllerExtension.extend("mmo.ext.controller.ObjectPageExt", {
@@ -9,6 +13,7 @@ sap.ui.define(
                     onAfterBinding: function () {
                         const view = this.base.getView();
                         const model = view.getModel();
+                        TriggerActionFallback.install(model);
                         if (model && !this._revisionDates) {
                             this._revisionDates = new RevisionDatesHandler(
                                 model,
@@ -19,8 +24,9 @@ sap.ui.define(
                 },
 
                 editFlow: {
-                    onBeforeSave: function (parameters) {
-                        return this._revisionDates?.confirmFinishDate(parameters?.context);
+                    onBeforeSave: async function (parameters) {
+                        await this._revisionDates?.confirmFinishDate(parameters?.context);
+                        await TriggerActionFallback.checkBeforeSave(parameters?.context);
                     }
                 },
 
