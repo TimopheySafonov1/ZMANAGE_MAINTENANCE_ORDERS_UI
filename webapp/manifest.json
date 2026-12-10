@@ -1,5 +1,5 @@
 {
-  "_version": "1.86.0",
+  "_version": "1.60.0",
   "sap.app": {
     "id": "mmo",
     "type": "application",
@@ -90,7 +90,7 @@
       }
     },
     "dependencies": {
-      "minUI5Version": "1.148.10",
+      "minUI5Version": "1.120.0",
       "libs": {
         "sap.m": {},
         "sap.ui.core": {},
