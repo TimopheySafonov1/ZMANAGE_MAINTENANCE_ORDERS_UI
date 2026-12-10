@@ -33,7 +33,11 @@
     "undeploy": "cf undeploy mmo --delete-services --delete-service-keys --delete-service-brokers",
     "deploy-test": "npm run build && fiori deploy --config ui5-deploy.yaml --testMode true",
     "build:cf": "ui5 build preload --clean-dest --config ui5-deploy.yaml --include-task=generateCachebusterInfo",
-    "build:mta": "rimraf resources mta_archives && mbt build"
+    "build:mta": "rimraf resources mta_archives && mbt build",
+    "start-us4": "fiori run --config ./ui5-us4.yaml --port 8081 --open \"test/flp.html?sap-ui-language=pl&sap-language=PL#app-preview\"",
+    "deploy-test:abap": "npm run build && fiori deploy --config ui5-deploy-abap.yaml --testMode true",
+    "deploy:abap": "npm run build && fiori deploy --config ui5-deploy-abap.yaml && rimraf archive.zip",
+    "undeploy:abap": "fiori undeploy --config ui5-deploy-abap.yaml"
   },
   "sapuxLayer": "CUSTOMER_BASE",
   "sapux": true

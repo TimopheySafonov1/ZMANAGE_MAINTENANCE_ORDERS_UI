@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=https://sap.github.io/ui5-tooling/schema/ui5.yaml.json
+# Local preview with exactly the SAPUI5 that US4 serves (UI5 1.120.14, sap.fe 1.120.10),
+# against the US4 backend. Use it to check the app before deploying it to US4 as a BSP application.
+# Even a newer 1.120 patch from the CDN is NOT equivalent: it already contains Fiori elements
+# fixes (e.g. side-effect trigger actions) that US4 lacks.
+
+specVersion: "4.0"
+metadata:
+  name: mmo
+type: application
+server:
+  customMiddleware:
+    - name: fiori-tools-proxy
+      afterMiddleware: compression
+      configuration:
+        ignoreCertErrors: false
+        ui5:
+          paths:
+            # UI5 itself comes from US4's own (public, no login) UI5 repository.
+            - path: /resources
+              url: http://us4.leverx.local:8000
+              pathReplace: /sap/public/bc/ui5_ui5/resources
+            # US4 does not serve test-resources (only used by the local launchpad preview),
+            # so these come from the CDN; pathReplace ignores "version", hence it is in the path.
+            - path: /test-resources
+              url: https://ui5.sap.com
+              pathReplace: /1.120.26/test-resources
+        backend:
+          - path: /sap
+            url: http://us4.leverx.local:8000 # private cloud system (needs VPN)
+            client: "100"
+    - name: fiori-tools-appreload
+      afterMiddleware: compression
+      configuration:
+        port: 35730 # differs from ui5.yaml (35729) so npm start and start-us4 can run side by side
+        path: webapp
+        delay: 300
+    - name: fiori-tools-preview
+      afterMiddleware: fiori-tools-appreload
+      configuration:
+        flp:
+          theme: sap_horizon
+builder:
+  resources:
+    excludes:
+      - /test/**
+      - /localService/**
