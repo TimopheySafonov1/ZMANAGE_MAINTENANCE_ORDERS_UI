@@ -1,6 +1,13 @@
 sap.ui.define(
-    ["sap/base/Log", "sap/ui/core/Core", "sap/fe/core/controllerextensions/SideEffects"],
-    function (Log, Core, SideEffects) {
+    [
+        "sap/base/Log",
+        "sap/ui/core/Core",
+        "sap/ui/core/Element",
+        "sap/m/Dialog",
+        "sap/m/MessageBox",
+        "sap/fe/core/controllerextensions/SideEffects"
+    ],
+    function (Log, Core, Element, Dialog, MessageBox, SideEffects) {
         "use strict";
 
         // Workarounds for older Fiori elements releases (e.g. sap.fe.core 1.120.10 on US4):
@@ -161,6 +168,68 @@ sap.ui.define(
             });
         }
 
+        // When an action fails (e.g. "Zakończ" with unconfirmed operations), old Fiori elements shows the error
+        // in its message dialog and then once more in a MessageBox (on top of it or right after it is closed).
+        // Skip that box when the dialog shows or just showed the same text; FE's onClose handler still runs (when
+        // the dialog is closed), so its message cleanup is unchanged.
+        const SHOWN_TEXT_LIFETIME = 60 * 1000;
+        const shownInDialog = new Map(); // message text -> time it was shown in the message dialog
+        let errorBoxGuarded = false;
+
+        function messageViews(dialog) {
+            return dialog.getContent().filter((content) => content.isA("sap.m.MessageView"));
+        }
+
+        function rememberTexts(dialog) {
+            const now = Date.now();
+            messageViews(dialog)
+                .flatMap((view) => view.getItems())
+                .forEach((item) => shownInDialog.set(item.getTitle(), now));
+        }
+
+        function alreadyShown(formattedText) {
+            Element.registry
+                .filter((control) => control.isA("sap.m.Dialog") && control.isOpen())
+                .forEach(rememberTexts);
+            const text = formattedText.getHtmlText().replace(/<[^>]*>/g, " ");
+            const now = Date.now();
+            return [...shownInDialog].some(
+                ([shown, time]) => shown && now - time < SHOWN_TEXT_LIFETIME && text.includes(shown)
+            );
+        }
+
+        function skipDuplicateErrorBox() {
+            if (errorBoxGuarded) {
+                return;
+            }
+            errorBoxGuarded = true;
+            // The message dialog empties its list when it closes, so note its texts when it opens.
+            const openDialog = Dialog.prototype.open;
+            Dialog.prototype.open = function () {
+                const result = openDialog.apply(this, arguments);
+                rememberTexts(this);
+                return result;
+            };
+            const showError = MessageBox.error;
+            MessageBox.error = function (message, options) {
+                if (message?.isA?.("sap.m.FormattedText") && alreadyShown(message)) {
+                    // FE removes the message (and the page's message strip) in onClose - so report the skipped
+                    // box as closed only when the user closes the message dialog, not while it is still open.
+                    const closed = () => options?.onClose?.(MessageBox.Action.CLOSE);
+                    const messageDialog = Element.registry
+                        .filter((control) => control.isA("sap.m.Dialog") && control.isOpen())
+                        .find((dialog) => messageViews(dialog).length);
+                    if (messageDialog) {
+                        messageDialog.attachEventOnce("afterClose", closed);
+                    } else {
+                        setTimeout(closed);
+                    }
+                    return undefined;
+                }
+                return showError.apply(this, arguments);
+            };
+        }
+
         return {
             isNeeded: NEEDED,
 
@@ -171,6 +240,7 @@ sap.ui.define(
                 installed.add(model);
                 model.attachPropertyChange(onPropertyChange);
                 dropAnsweredQuestions();
+                skipDuplicateErrorBox();
                 Log.info("Side-effect TriggerAction fallback active (Fiori elements without the 1.120.20 fix)");
             },
 
