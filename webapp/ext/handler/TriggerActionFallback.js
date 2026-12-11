@@ -311,6 +311,27 @@ sap.ui.define(
                 Log.info("Side-effect TriggerAction fallback active (Fiori elements without the 1.120.20 fix)");
             },
 
+            // Called from onAfterDelete of the object page. Deleting rows of a child table (e.g. operations)
+            // makes the backend recalculate the order (schedule, costs), which gives the order a new ETag.
+            // Old Fiori elements refreshes nothing of the order then (newer versions do), so a later Discard
+            // or Save is sent with the old ETag and fails with "Could not save. Refresh the data...".
+            // Re-read the order with everything on the page: new ETag, totals, dates and the cost table.
+            refreshAfterChildDelete: async function (view, deletedContexts) {
+                const context = view?.getBindingContext?.();
+                if (!NEEDED || !context || context.getProperty("IsActiveEntity") !== false) {
+                    return;
+                }
+                const parentPath = `${context.getPath()}/`;
+                if (!(deletedContexts || []).some((deleted) => deleted?.getPath?.().startsWith(parentPath))) {
+                    return; // the order itself was deleted
+                }
+                try {
+                    await context.requestSideEffects([{ $NavigationPropertyPath: "" }], "$auto");
+                } catch (error) {
+                    Log.error("Refreshing the order after deleting rows failed", error);
+                }
+            },
+
             // Old Fiori elements passes the action label of a table/identification action untranslated
             // ("{@i18n>confirmOperation}"). The warning dialog for a 412 (e.g. "operation has zero actual
             // work - continue?") uses it as button text; UI5 reads it as a binding to a model named "@i18n",

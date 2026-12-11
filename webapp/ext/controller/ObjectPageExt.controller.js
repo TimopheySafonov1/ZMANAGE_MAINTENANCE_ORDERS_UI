@@ -29,6 +29,9 @@ sap.ui.define(
                     onBeforeSave: async function (parameters) {
                         await this._revisionDates?.confirmFinishDate(parameters?.context);
                         await TriggerActionFallback.checkBeforeSave(parameters?.context);
+                    },
+                    onAfterDelete: async function (parameters) {
+                        await TriggerActionFallback.refreshAfterChildDelete(this.base.getView(), parameters?.contexts);
                     }
                 },
 
