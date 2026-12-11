@@ -1225,6 +1225,21 @@
             <Annotations Target="SAP__self.PlantVHType">
                 <Annotation Term="Common.Label" String="{@i18n>plant}"/>
             </Annotations>
+            <Annotations Target="SAP__self.I_DraftAdministrativeDataType/CreatedByUser">
+                <Annotation Term="Common.Label" String="{@i18n>draftCreatedBy}"/>
+            </Annotations>
+            <Annotations Target="SAP__self.I_DraftAdministrativeDataType/CreationDateTime">
+                <Annotation Term="Common.Label" String="{@i18n>draftCreatedOn}"/>
+            </Annotations>
+            <Annotations Target="SAP__self.I_DraftAdministrativeDataType/LastChangedByUser">
+                <Annotation Term="Common.Label" String="{@i18n>draftLastChangedBy}"/>
+            </Annotations>
+            <Annotations Target="SAP__self.I_DraftAdministrativeDataType/LastChangeDateTime">
+                <Annotation Term="Common.Label" String="{@i18n>draftLastChangedOn}"/>
+            </Annotations>
+            <Annotations Target="SAP__self.I_DraftAdministrativeDataType/InProcessByUser">
+                <Annotation Term="Common.Label" String="{@i18n>draftInProcessBy}"/>
+            </Annotations>
         </Schema>
     </edmx:DataServices>
 </edmx:Edmx>
