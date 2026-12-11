@@ -35,3 +35,14 @@
         flex-wrap: nowrap;
     }
 }
+
+/* "Szczegółowy opis": long text box fills its (single-column) form and is taller.
+   The form itself is switched to one column in ObjectPageExt.controller.js. */
+[id*="DetailedDescription"] .sapMTextArea,
+[id*="DetailedDescription"] .sapMTextArea textarea {
+    width: 100% !important;
+}
+
+[id*="DetailedDescription"] .sapMTextArea textarea {
+    min-height: 8rem;
+}
