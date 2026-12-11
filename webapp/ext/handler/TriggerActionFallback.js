@@ -1,6 +1,6 @@
 sap.ui.define(
-    ["sap/base/Log", "sap/fe/core/controllerextensions/SideEffects"],
-    function (Log, SideEffects) {
+    ["sap/base/Log", "sap/ui/core/Core", "sap/fe/core/controllerextensions/SideEffects"],
+    function (Log, Core, SideEffects) {
         "use strict";
 
         // Workarounds for older Fiori elements releases (e.g. sap.fe.core 1.120.10 on US4):
@@ -132,6 +132,35 @@ sap.ui.define(
                 .then(() => Promise.all(jobs.map(([target, sideEffects]) => run(target, sideEffects))));
         }
 
+        // Warnings the backend raises in a precheck to ask "continue anyway?" (strict handling, HTTP 412).
+        // Old Fiori elements always sends such actions strictly first, so the user has already answered the
+        // question when the action runs; the backend's precheck then repeats the warning in the success
+        // response, and old Fiori elements shows it again twice (message list + error box). Drop that copy.
+        const ANSWERED_QUESTIONS = [/^ZTS_MAINT(_PL)?\/043$/]; // zero actual work - confirm anyway?
+        let questionsDropped = false;
+
+        function dropAnsweredQuestions() {
+            if (questionsDropped) {
+                return;
+            }
+            questionsDropped = true;
+            const messageManager = Core.getMessageManager();
+            const messageModel = messageManager.getMessageModel();
+            messageModel.bindList("/").attachChange(() => {
+                const repeated = messageModel
+                    .getData()
+                    .filter(
+                        (message) =>
+                            message.getType() === "Warning" &&
+                            message.getPersistent() &&
+                            ANSWERED_QUESTIONS.some((code) => code.test(message.getCode() || ""))
+                    );
+                if (repeated.length) {
+                    messageManager.removeMessages(repeated);
+                }
+            });
+        }
+
         return {
             isNeeded: NEEDED,
 
@@ -141,7 +170,21 @@ sap.ui.define(
                 }
                 installed.add(model);
                 model.attachPropertyChange(onPropertyChange);
+                dropAnsweredQuestions();
                 Log.info("Side-effect TriggerAction fallback active (Fiori elements without the 1.120.20 fix)");
+            },
+
+            // Old Fiori elements passes the action label of a table/identification action untranslated
+            // ("{@i18n>confirmOperation}"). The warning dialog for a 412 (e.g. "operation has zero actual
+            // work - continue?") uses it as button text; UI5 reads it as a binding to a model named "@i18n",
+            // finds none and shows an empty button. Providing the app's i18n model under that name globally
+            // lets the binding resolve - without touching the action call itself.
+            fixActionLabels: function (controller) {
+                const i18n = controller?.getView?.().getModel("i18n");
+                if (!NEEDED || !i18n || Core.getModel("@i18n")) {
+                    return;
+                }
+                Core.setModel(i18n, "@i18n");
             },
 
             // Called from onBeforeSave: runs the draft validations (Prepare) and loads their messages.

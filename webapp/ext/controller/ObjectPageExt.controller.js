@@ -14,6 +14,7 @@ sap.ui.define(
                         const view = this.base.getView();
                         const model = view.getModel();
                         TriggerActionFallback.install(model);
+                        TriggerActionFallback.fixActionLabels(this.base);
                         if (model && !this._revisionDates) {
                             this._revisionDates = new RevisionDatesHandler(
                                 model,

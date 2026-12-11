@@ -81,6 +81,7 @@ sap.ui.define([
 
                 onAfterBinding: function () {
                     TriggerActionFallback.install(this.base.getView().getModel());
+                    TriggerActionFallback.fixActionLabels(this.base);
                     prefillActuals(this.base.getView().getBindingContext());
 
                     if (this._subSectionsObserved) {
