@@ -198,6 +198,22 @@ sap.ui.define(
             );
         }
 
+        // Errors shown in the message dialog are not repeated in the page's message strip.
+        function removeShownErrors() {
+            const now = Date.now();
+            const texts = new Set(
+                [...shownInDialog].filter(([, time]) => now - time < SHOWN_TEXT_LIFETIME).map(([text]) => text)
+            );
+            const messageManager = Core.getMessageManager();
+            const shown = messageManager
+                .getMessageModel()
+                .getData()
+                .filter((message) => message.getType() === "Error" && texts.has(message.getMessage()));
+            if (shown.length) {
+                messageManager.removeMessages(shown);
+            }
+        }
+
         function skipDuplicateErrorBox() {
             if (errorBoxGuarded) {
                 return;
@@ -207,15 +223,23 @@ sap.ui.define(
             const openDialog = Dialog.prototype.open;
             Dialog.prototype.open = function () {
                 const result = openDialog.apply(this, arguments);
-                rememberTexts(this);
+                if (messageViews(this).length) {
+                    rememberTexts(this);
+                    // The dialog lists its own copy of the errors, so the page's message strip would only repeat
+                    // them next to it - remove them from the page right away.
+                    removeShownErrors();
+                }
                 return result;
             };
             const showError = MessageBox.error;
             MessageBox.error = function (message, options) {
                 if (message?.isA?.("sap.m.FormattedText") && alreadyShown(message)) {
-                    // FE removes the message (and the page's message strip) in onClose - so report the skipped
-                    // box as closed only when the user closes the message dialog, not while it is still open.
-                    const closed = () => options?.onClose?.(MessageBox.Action.CLOSE);
+                    // Report the skipped box as closed (and clear the message strip) only when the user closes
+                    // the message dialog, not while it is still open.
+                    const closed = () => {
+                        options?.onClose?.(MessageBox.Action.CLOSE);
+                        removeShownErrors();
+                    };
                     const messageDialog = Element.registry
                         .filter((control) => control.isA("sap.m.Dialog") && control.isOpen())
                         .find((dialog) => messageViews(dialog).length);
