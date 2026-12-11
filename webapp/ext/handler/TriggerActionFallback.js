@@ -1,6 +1,7 @@
 sap.ui.define(
     [
         "sap/base/Log",
+        "sap/ui/core/Component",
         "sap/ui/core/Core",
         "sap/ui/core/Element",
         "sap/m/Dialog",
@@ -8,7 +9,7 @@ sap.ui.define(
         "sap/m/MessageBox",
         "sap/fe/core/controllerextensions/SideEffects"
     ],
-    function (Log, Core, Element, Dialog, Link, MessageBox, SideEffects) {
+    function (Log, Component, Core, Element, Dialog, Link, MessageBox, SideEffects) {
         "use strict";
 
         // Workarounds for older Fiori elements releases (e.g. sap.fe.core 1.120.10 on US4):
@@ -277,6 +278,24 @@ sap.ui.define(
                 .forEach((link) => link.setText(link.getText()));
         }
 
+        // Old Fiori elements runs a side effect's TriggerAction itself after rows of a child table were deleted
+        // (e.g. checkDueDate after deleting an operation), but with the order's ETag from before the delete.
+        // The delete has just changed the order, so the action fails with 412 and the user gets "Could not
+        // save. Refresh the data...". Newer Fiori elements ignores the ETag there - do the same.
+        function ignoreETagInTriggerActions() {
+            Component.registry
+                .filter((component) => typeof component.getSideEffectsService === "function")
+                .map((component) => component.getSideEffectsService())
+                .filter((service) => service?.executeAction && !service.mmoIgnoresETag)
+                .forEach((service) => {
+                    service.mmoIgnoresETag = true;
+                    service.executeAction = function (triggerAction, context, groupId) {
+                        const action = context.getModel().bindContext(`${triggerAction}(...)`, context);
+                        return action.execute(groupId || context.getBinding().getUpdateGroupId(), true);
+                    };
+                });
+        }
+
         return {
             isNeeded: NEEDED,
 
@@ -286,6 +305,7 @@ sap.ui.define(
                 }
                 installed.add(model);
                 model.attachPropertyChange(onPropertyChange);
+                ignoreETagInTriggerActions();
                 dropAnsweredQuestions();
                 skipDuplicateErrorBox();
                 Log.info("Side-effect TriggerAction fallback active (Fiori elements without the 1.120.20 fix)");
