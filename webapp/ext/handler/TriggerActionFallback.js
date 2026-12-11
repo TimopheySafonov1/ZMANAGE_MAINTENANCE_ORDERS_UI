@@ -4,10 +4,11 @@ sap.ui.define(
         "sap/ui/core/Core",
         "sap/ui/core/Element",
         "sap/m/Dialog",
+        "sap/m/Link",
         "sap/m/MessageBox",
         "sap/fe/core/controllerextensions/SideEffects"
     ],
-    function (Log, Core, Element, Dialog, MessageBox, SideEffects) {
+    function (Log, Core, Element, Dialog, Link, MessageBox, SideEffects) {
         "use strict";
 
         // Workarounds for older Fiori elements releases (e.g. sap.fe.core 1.120.10 on US4):
@@ -254,6 +255,28 @@ sap.ui.define(
             };
         }
 
+        // Old Fiori elements writes the HeaderInfo TypeName of a parent without a title (e.g. a new order) into the
+        // breadcrumb as raw text: "{@i18n>maintenanceOrder}". Translate such placeholders in links.
+        const I18N_PLACEHOLDER = /^\{@i18n>([^}]+)\}$/;
+
+        function translateLinkPlaceholders(bundle) {
+            if (!bundle || Link.prototype.mmoPlaceholdersTranslated) {
+                return;
+            }
+            Link.prototype.mmoPlaceholdersTranslated = true;
+            const translate = (text) => {
+                const key = typeof text === "string" && I18N_PLACEHOLDER.exec(text)?.[1];
+                return key ? bundle.getText(key) : text;
+            };
+            const setText = Link.prototype.setText;
+            Link.prototype.setText = function (text, ...rest) {
+                return setText.call(this, translate(text), ...rest);
+            };
+            Element.registry
+                .filter((control) => control.isA("sap.m.Link") && I18N_PLACEHOLDER.test(control.getText()))
+                .forEach((link) => link.setText(link.getText()));
+        }
+
         return {
             isNeeded: NEEDED,
 
@@ -279,6 +302,7 @@ sap.ui.define(
                     return;
                 }
                 Core.setModel(i18n, "@i18n");
+                translateLinkPlaceholders(i18n.getResourceBundle());
             },
 
             // Called from onBeforeSave: runs the draft validations (Prepare) and loads their messages.
