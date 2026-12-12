@@ -1,4 +1,3 @@
-# yaml-language-server: $schema=https://sap.github.io/ui5-tooling/schema/ui5.yaml.json
 
 specVersion: "4.0"
 metadata:
@@ -9,16 +8,16 @@ server:
     - name: fiori-tools-proxy
       afterMiddleware: compression
       configuration:
-        ignoreCertErrors: false # If set to true, certificate errors will be ignored. E.g. self-signed certificates will be accepted
+        ignoreCertErrors: false
         ui5:
           path:
             - /resources
             - /test-resources
           url: https://ui5.sap.com
-          version: "1.148.10" # pinned: without it the proxy takes minUI5Version (1.120.0) from manifest.json
+          version: "1.148.10"
         backend:
           - path: /sap
-            url: http://us4.leverx.local:8000 # private cloud system (needs VPN)
+            url: http://us4.leverx.local:8000
             client: "100"
     - name: fiori-tools-appreload
       afterMiddleware: compression

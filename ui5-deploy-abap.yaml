@@ -1,6 +1,3 @@
-# yaml-language-server: $schema=https://sap.github.io/ui5-tooling/schema/ui5.yaml.json
-# Deploys the app to US4 (on-premise ABAP) as a BSP application.
-# The BTP (Cloud Foundry) deployment keeps using ui5-deploy.yaml / mta.yaml.
 
 specVersion: "4.0"
 metadata:
@@ -17,15 +14,15 @@ builder:
       configuration:
         ignoreCertErrors: false
         target:
-          url: http://us4.leverx.local:8000 # needs VPN
+          url: http://us4.leverx.local:8000
           client: "100"
         credentials:
           username: env:ABAP_USER
           password: env:ABAP_PASSWORD
         app:
-          name: ZMMO_MAINT_ORD # BSP application name, max 15 characters
+          name: ZMMO_MAINT_ORD
           description: Manage Maintenance Orders
           package: ZMANAGE_MAINTENANCE_ORDERS
-          transport: US4K903357 # workbench request "Demo app for Maintenance Orders"
+          transport: US4K903357
         exclude:
           - /test/

@@ -40,8 +40,6 @@ sap.ui.define(
                 }
             },
 
-            // "Szczegółowy opis" holds only the long text. Fiori elements lays every form out in up to
-            // four columns, so the text box would get a quarter of the width - use one column instead.
             _widenLongText: function (view) {
                 if (this._longTextWidened) {
                     return;
