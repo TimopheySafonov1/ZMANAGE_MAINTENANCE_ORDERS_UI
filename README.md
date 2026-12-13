@@ -1,44 +1,61 @@
-## Application Details
-|               |
-| ------------- |
-|**Generation Date and Time**<br>Tue Oct 27 2026 18:53:02 GMT+0000 (Coordinated Universal Time)|
-|**App Generator**<br>SAP Fiori Application Generator|
-|**App Generator Version**<br>1.33.0|
-|**Generation Platform**<br>SAP Business Application Studio|
-|**Template Used**<br>List Report Page V4|
-|**Service Type**<br>SAP System (ABAP Cloud)|
-|**Service URL**<br>https://cb6549d4-2ebc-4106-94c5-35da55fca11f.abap.ap21.hana.ondemand.com/sap/opu/odata4/sap/zui_ts_maintenance_order/srvd/sap/zui_ts_maintenance_order/0001/|
-|**Module Name**<br>mmo|
-|**Application Title**<br>Zarządzanie zleceniami konserwacyjnymi|
-|**Namespace**<br>|
-|**UI5 Theme**<br>sap_horizon|
-|**UI5 Version**<br>1.148.10|
-|**Enable TypeScript**<br>False|
-|**Add Eslint configuration**<br>True, see https://www.npmjs.com/package/@sap-ux/eslint-plugin-fiori-tools#rules for the eslint rules.|
-|**Value Help Metadata**<br>Downloaded for external services|
-|**Main Entity**<br>MaintenanceOrder|
-|**Navigation Entity**<br>None|
+# ZMANAGE_MAINTENANCE_ORDERS_UI
 
-## mmo
+Interfejs użytkownika aplikacji **Zarządzanie zleceniami konserwacyjnymi** (Manage Maintenance Orders),
+zbudowany w **SAP Fiori Elements** (szablon List Report / Object Page, OData V4, motyw `sap_horizon`).
 
-An SAP Fiori application.
+Aplikacja korzysta z usługi `ZUI_TS_MAINTENANCE_ORDER` obiektu biznesowego RAP, który znajduje się
+w osobnym repozytorium:
+[ZMANAGE_MAINTENANCE_ORDERS](https://github.com/TimopheySafonov1/ZMANAGE_MAINTENANCE_ORDERS).
+Projekt powstał w ramach pracy inżynierskiej.
 
-### Starting the generated app
+## Funkcje
 
--   This app has been generated using the SAP Fiori tools - App Generator, as part of the SAP Fiori tools suite.  To launch the generated application, run the following from the generated application root folder:
+- **Lista zleceń** z filtrami (rodzaj zlecenia, obiekt techniczny, zakład planowania, priorytet),
+  sortowaniem malejąco po numerze zlecenia i wersjami roboczymi na początku listy.
+- **Strona obiektu zlecenia** z sekcjami operacji, kosztów i załączników oraz nagłówkiem pokazującym
+  status, koszty planowane i rzeczywiste oraz pracę wewnętrzną (planowaną i rzeczywistą) na wykresach.
+- **Strony operacji i pozycji** z komponentami i pomocami produkcyjnymi (PRT); pomoc wyszukiwania
+  pokazuje aktualne stany magazynowe.
+- **Akcje** zwolnienia i zakończenia zlecenia oraz potwierdzenia operacji, dostępne tylko wtedy,
+  gdy pozwala na to stan zlecenia.
+- **Daty rewizji**: po wybraniu rewizji aplikacja proponuje przepisanie jej dat do zlecenia i pozwala
+  wybrać, którą datę zakończenia zapisać (z rewizji czy z ostatniej operacji).
+- **Podgląd załączników** (obrazy, wideo, audio, PDF) bezpośrednio w aplikacji.
+- **Walidacja przy powrocie** z podstrony: błędy komponentów i PRT są pokazywane, zanim użytkownik
+  opuści stronę.
+- **Język polski i angielski**; domyślnie aplikacja uruchamia się po polsku.
+
+## Struktura
+
+| Ścieżka | Zawartość |
+| --- | --- |
+| `webapp/manifest.json` | Konfiguracja aplikacji, stron i usługi OData |
+| `webapp/annotations/annotation.xml` | Lokalne adnotacje UI (kolumny, sekcje, pola) |
+| `webapp/ext/controller` | Rozszerzenia kontrolerów strony zlecenia, operacji i pozycji |
+| `webapp/ext/handler` | Logika rozszerzeń: daty rewizji, podgląd załączników, stany magazynowe, walidacja |
+| `webapp/ext/fragment` | Fragmenty XML nagłówka i podglądu załączników |
+| `webapp/i18n` | Teksty w języku polskim i angielskim |
+| `webapp/test` | Testy integracyjne OPA |
+
+## Uruchomienie
+
+Wymagany jest Node.js w wersji LTS oraz dostęp do systemu SAP BTP ABAP Environment z opublikowaną
+usługą `ZUI_TS_MAINTENANCE_ORDER`.
 
 ```
-    npm start
+npm install
+npm start
 ```
 
-- It is also possible to run the application using mock data that reflects the OData Service URL supplied during application generation.  In order to run the application with Mock Data, run the following from the generated app root folder:
+| Skrypt | Opis |
+| --- | --- |
+| `npm start` | Uruchamia aplikację z danymi z systemu (po polsku) |
+| `npm run start-mock` | Uruchamia aplikację na danych testowych (mock) |
+| `npm run int-test` | Uruchamia testy integracyjne OPA na danych testowych |
+| `npm run lint` | Sprawdza kod ESLintem |
+| `npm run build` | Buduje aplikację do katalogu `dist` |
+| `npm run deploy` | Wdraża aplikację do Cloud Foundry (repozytorium HTML5) |
 
-```
-    npm run start-mock
-```
+## Autor
 
-#### Pre-requisites:
-
-1. Active NodeJS LTS (Long Term Support) version and associated supported NPM version.  (See https://nodejs.org)
-
-
+Timophey Safonov
