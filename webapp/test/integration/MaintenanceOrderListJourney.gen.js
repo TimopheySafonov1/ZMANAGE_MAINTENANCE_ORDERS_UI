@@ -41,23 +41,10 @@ sap.ui.define([
             Then.onTheMaintenanceOrderListGenerated.onFilterBar().iCheckFilterField({ property: "Priority" });
         });
 
-        // Note: this test will only work if the ListReport page has a search field and shows data that matches the search term. Please ensure that the test data and search term are set up accordingly.
-        // opaTest("Perform a global search and check the result", function (Given, When, Then) {
-        //     When.onTheMaintenanceOrderListGenerated.onFilterBar().iChangeSearchField("Search Term");
-        //     When.onTheMaintenanceOrderListGenerated.onFilterBar().iExecuteSearch();
-        //     Then.onTheMaintenanceOrderListGenerated.onTable(defaultTableId).iCheckRows();
-        //     When.onTheMaintenanceOrderListGenerated.onFilterBar().iChangeSearchField(undefined);
-        //     Then.onTheMaintenanceOrderListGenerated.onFilterBar().iCheckSearchField(undefined);
-        // });
-
         opaTest("Check table columns and actions", function (Given, When, Then) {
             Then.onTheMaintenanceOrderListGenerated.onTable(defaultTableId).iCheckCreate({ visible: true });
-            // When.onTheMaintenanceOrderListGenerated.onTable(defaultTableId).iPressCreate();
-            // When.onTheMaintenanceOrderListGenerated.onTable(defaultTableId).iPressDelete();
             Then.onTheMaintenanceOrderListGenerated.onTable(defaultTableId).iCheckDelete({ visible: true });
-            // When.onTheMaintenanceOrderListGenerated.onTable(defaultTableId).iPressAction("Zwolnij");
             Then.onTheMaintenanceOrderListGenerated.onTable(defaultTableId).iCheckAction("Zwolnij", { enabled: false });
-            // When.onTheMaintenanceOrderListGenerated.onTable(defaultTableId).iPressAction("Zakończ");
             Then.onTheMaintenanceOrderListGenerated.onTable(defaultTableId).iCheckAction("Zakończ", { enabled: false });
             Then.onTheMaintenanceOrderListGenerated.onTable(defaultTableId).iCheckColumns(undefined, {"OrderId":{"header":"Numer zlecenia"},"OrderStatus":{"header":"Status"},"OrderType":{"header":"Rodzaj zlecenia"},"Description":{"header":"Opis zlecenia"},"TechObject":{"header":"Obiekt techniczny"},"PlanningPlant":{"header":"Zakład planowania"},"WorkCenter":{"header":"Główne stanowisko robocze"},"Priority":{"header":"Priorytet"},"MaintOrdBasicStartDateTime":{"header":"Podstawowa data rozpoczęcia"},"MaintOrdBasicFinishDateTime":{"header":"Podstawowa data zakończenia"},"MaintOrdFinalDueDateTime":{"header":"Termin ostateczny"},"TotalPlannedCosts":{"header":"Koszty planowane łącznie"},"TotalActualCosts":{"header":"Koszty rzeczywiste łącznie"}});
         });

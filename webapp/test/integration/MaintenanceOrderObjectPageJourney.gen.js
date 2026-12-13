@@ -34,13 +34,8 @@ sap.ui.define([
         });
 
         opaTest("Check header actions of the Object Page", function (Given, When, Then) {
-            // Ensure the opened entity is not in Draft state before uncommenting
-            // Then.onTheMaintenanceOrderObjectPageGenerated.onHeader().iCheckEdit({ visible: true });
-            // When.onTheMaintenanceOrderObjectPageGenerated.onHeader().iPressEdit();
-            Then.onTheMaintenanceOrderObjectPageGenerated.onHeader().iCheckAction({ service: "com.sap.gateway.srvd.zui_ts_maintenance_order.v0001", action: "releaseOrder", unbound: false } /* , { enabled: true } */);
-            // When.onTheMaintenanceOrderObjectPageGenerated.onHeader().iPressAction({ service: "com.sap.gateway.srvd.zui_ts_maintenance_order.v0001", action: "releaseOrder", unbound: false });
-            Then.onTheMaintenanceOrderObjectPageGenerated.onHeader().iCheckAction({ service: "com.sap.gateway.srvd.zui_ts_maintenance_order.v0001", action: "completeOrder", unbound: false } /* , { enabled: true } */);
-            // When.onTheMaintenanceOrderObjectPageGenerated.onHeader().iPressAction({ service: "com.sap.gateway.srvd.zui_ts_maintenance_order.v0001", action: "completeOrder", unbound: false });
+            Then.onTheMaintenanceOrderObjectPageGenerated.onHeader().iCheckAction({ service: "com.sap.gateway.srvd.zui_ts_maintenance_order.v0001", action: "releaseOrder", unbound: false });
+            Then.onTheMaintenanceOrderObjectPageGenerated.onHeader().iCheckAction({ service: "com.sap.gateway.srvd.zui_ts_maintenance_order.v0001", action: "completeOrder", unbound: false });
         });
 
         opaTest("Check header facets of the Object Page", function (Given, When, Then) {
