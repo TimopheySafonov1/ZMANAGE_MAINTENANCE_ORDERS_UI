@@ -6,7 +6,7 @@ zbudowany w **SAP Fiori Elements** (szablon List Report / Object Page, OData V4,
 Aplikacja korzysta z usługi `ZUI_TS_MAINTENANCE_ORDER` obiektu biznesowego RAP, który znajduje się
 w osobnym repozytorium:
 [ZMANAGE_MAINTENANCE_ORDERS](https://github.com/TimopheySafonov1/ZMANAGE_MAINTENANCE_ORDERS).
-Projekt powstał w ramach pracy inżynierskiej.
+Projekt powstał w ramach przedmiotu [Projekt inżynierski](https://usosweb.vistula.edu.pl/kontroler.php?_action=katalog2/przedmioty/pokazPrzedmiot&prz_kod=OII7NP002OI).
 
 > Kod źródłowy znajduje się w gałęzi [`sap-rap-plant-maintenance`](https://github.com/TimopheySafonov1/ZMANAGE_MAINTENANCE_ORDERS_UI/tree/sap-rap-plant-maintenance).
 
